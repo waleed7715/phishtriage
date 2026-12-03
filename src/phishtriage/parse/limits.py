@@ -23,6 +23,9 @@ class ParseLimits:
     max_image_pixels: int = 25_000_000
     max_qr_images: int = 10
     max_qr_codes: int = 10
+    sandbox_memory_bytes: int = 100 * 1024 * 1024
+    sandbox_cpu_seconds: int = 20
+    sandbox_wall_seconds: int = 30
 
     def __post_init__(self) -> None:
         for field in dataclasses.fields(self):

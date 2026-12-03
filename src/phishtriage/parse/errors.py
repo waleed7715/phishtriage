@@ -33,3 +33,15 @@ class NotAnEmail(ParseError):
     """Raised when the input is not a valid email."""
 
     reason: ClassVar[str] = "not_an_email"
+
+
+class ParseTimeout(ParseError):
+    """Raised when the parsing operation exceeds the allowed time limit."""
+
+    reason: ClassVar[str] = "parse_timeout"
+
+
+class ResourceExceeded(ParseError):
+    """Raised when the parsing operation exceeds resource limits."""
+
+    reason: ClassVar[str] = "resource_exceeded"

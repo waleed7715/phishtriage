@@ -5,6 +5,8 @@ from phishtriage.parse.errors import (
     MimeTooDeep,
     NotAnEmail,
     ParseError,
+    ParseTimeout,
+    ResourceExceeded,
     TooManyParts,
 )
 
@@ -14,6 +16,8 @@ ERRORS_AND_REASONS = [
     (MimeTooDeep, "mime_too_deep"),
     (NotAnEmail, "not_an_email"),
     (ParseError, "parse_error"),
+    (ParseTimeout, "parse_timeout"),
+    (ResourceExceeded, "resource_exceeded"),
 ]
 
 ALL_ERRORS = [cls for cls, _ in ERRORS_AND_REASONS]

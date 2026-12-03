@@ -18,6 +18,13 @@ ALL_FIELDS = [
     "max_defects",
     "max_unwrap_layers",
     "max_addresses",
+    "max_received_hops",
+    "max_image_pixels",
+    "max_qr_images",
+    "max_qr_codes",
+    "sandbox_memory_bytes",
+    "sandbox_cpu_seconds",
+    "sandbox_wall_seconds",
 ]
 
 BAD_VALUES: list[Any] = [0, -1, True, False, "10", None, 3.14]
@@ -41,6 +48,9 @@ def test_default_limits() -> None:
     assert limits.max_image_pixels == 25_000_000
     assert limits.max_qr_images == 10
     assert limits.max_qr_codes == 10
+    assert limits.sandbox_memory_bytes == 100 * 1024 * 1024
+    assert limits.sandbox_cpu_seconds == 20
+    assert limits.sandbox_wall_seconds == 30
 
 
 def test_override_field() -> None:

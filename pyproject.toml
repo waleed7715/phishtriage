@@ -57,5 +57,6 @@ files = ["src", "tests", "eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra --import-mode=importlib --strict-markers --cov=phishtriage --cov-report=term-missing"
 markers = ["live: calls real external APIs; run manually only"]
