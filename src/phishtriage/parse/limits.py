@@ -20,6 +20,9 @@ class ParseLimits:
     max_unwrap_layers: int = 3
     max_addresses: int = 100
     max_received_hops: int = 50
+    max_image_pixels: int = 25_000_000
+    max_qr_images: int = 10
+    max_qr_codes: int = 10
 
     def __post_init__(self) -> None:
         for field in dataclasses.fields(self):

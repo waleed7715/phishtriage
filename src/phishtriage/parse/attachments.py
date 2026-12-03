@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from email.message import Message
 
 from phishtriage.parse.limits import DEFAULT_LIMITS, ParseLimits
+from phishtriage.parse.qr import decode_qr
 
 _PREFIX_SIGNATURES: tuple[tuple[str, tuple[bytes, ...]], ...] = (
     ("pe", (b"MZ",)),
@@ -130,6 +131,7 @@ class Attachment:
     archive_members: tuple[ArchiveMember, ...]
     archive_encrypted: bool
     archive_error: str | None
+    qr_texts: tuple[str, ...]
 
 
 def _sanitize_name(raw: str, keep_path: bool) -> tuple[str, bool]:
@@ -228,7 +230,7 @@ def _list_zip(data: bytes, limits: ParseLimits) -> tuple[tuple[ArchiveMember, ..
     return tuple(archive_members), error
 
 
-def _make_attachment(part: Message, data: bytes, limits: ParseLimits) -> Attachment:
+def _make_attachment(part: Message, data: bytes, limits: ParseLimits, scan_qr: bool) -> Attachment:
     """Create an Attachment object from a message part and its data."""
 
     try:
@@ -252,6 +254,8 @@ def _make_attachment(part: Message, data: bytes, limits: ParseLimits) -> Attachm
     members, archive_error = _list_zip(data, limits) if detected == "zip" else ((), None)
     archive_encrypted = any(member.encrypted for member in members)
 
+    qr_texts = decode_qr(data, limits) if scan_qr and detected in ("png", "jpeg", "gif") else ()
+
     return Attachment(
         filename=name or None,
         declared_type=part.get_content_type(),
@@ -268,6 +272,7 @@ def _make_attachment(part: Message, data: bytes, limits: ParseLimits) -> Attachm
         archive_members=members,
         archive_encrypted=archive_encrypted,
         archive_error=archive_error,
+        qr_texts=qr_texts,
     )
 
 
@@ -278,6 +283,7 @@ def collect_attachments(
 
     stack: list[Message] = [message]
     result: list[Attachment] = []
+    qr_images_scanned = 0
 
     while stack:
         part = stack.pop()
@@ -294,7 +300,7 @@ def collect_attachments(
             except Exception:
                 data = b""
 
-            result.append(_make_attachment(part, data, limits))
+            result.append(_make_attachment(part, data, limits, scan_qr=False))
             continue
 
         if part.is_multipart():
@@ -325,6 +331,14 @@ def collect_attachments(
 
         raw = part.get_payload(decode=True)
         data = raw if isinstance(raw, bytes) else b""
-        result.append(_make_attachment(part, data, limits))
+
+        is_image = _detect_type(data) in ("png", "jpeg", "gif")
+
+        scan_qr = is_image and qr_images_scanned < limits.max_qr_images
+
+        if is_image:
+            qr_images_scanned += 1
+
+        result.append(_make_attachment(part, data, limits, scan_qr=scan_qr))
 
     return tuple(result)

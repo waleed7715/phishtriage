@@ -38,6 +38,9 @@ def test_default_limits() -> None:
     assert limits.max_unwrap_layers == 3
     assert limits.max_addresses == 100
     assert limits.max_received_hops == 50
+    assert limits.max_image_pixels == 25_000_000
+    assert limits.max_qr_images == 10
+    assert limits.max_qr_codes == 10
 
 
 def test_override_field() -> None:

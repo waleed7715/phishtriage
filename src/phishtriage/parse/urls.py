@@ -229,7 +229,10 @@ def urls_from_html(html: str) -> list[tuple[str, str, str | None]]:
 
 
 def extract_urls(
-    plain: Sequence[str], html: Sequence[str], limits: ParseLimits = DEFAULT_LIMITS
+    plain: Sequence[str],
+    html: Sequence[str],
+    limits: ParseLimits = DEFAULT_LIMITS,
+    qr: Sequence[str] = (),
 ) -> tuple[ExtractedUrl, ...]:
     """Collect, normalize, unwrap and deduplicate URLs from HTML and plain-text bodies.
 
@@ -242,6 +245,8 @@ def extract_urls(
         candidates.extend(urls_from_html(body))
     for body in plain:
         candidates.extend((raw, "text", None) for raw in urls_from_text(body))
+
+    candidates.extend((text, "qr", None) for text in qr)
 
     extracted: list[ExtractedUrl] = []
     seen: set[str] = set()
