@@ -1,0 +1,23 @@
+{
+  "attachments": 1479,
+  "crash": 0,
+  "crash_paths": [],
+  "emails_with_decode_errors": 26,
+  "emails_with_hidden_text": 5276,
+  "emails_with_zero_width": 651,
+  "ok": 12860,
+  "parse_error": 4,
+  "parse_error_reasons": {
+    "not_an_email": 2,
+    "resource_exceeded": 2
+  },
+  "qr_codes": 0,
+  "seconds_max": 1.016,
+  "seconds_p50": 0.171,
+  "seconds_p95": 0.2,
+  "total": 12864,
+  "urls": 48081,
+  "wall_seconds": 559.2,
+  "workers": 4,
+  "wrapped_urls": 1243
+}

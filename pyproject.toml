@@ -9,7 +9,14 @@ authors = [
     { name = "Waleed Hussain", email = "ID+waleed7715@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "idna>=3.20",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.2",
+    "tldextract>=5.4.0",
+    "zxing-cpp>=3.2.1",
+]
 
 [project.scripts]
 phishtriage = "phishtriage:main"
@@ -27,6 +34,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
+    "segno>=1.6.6",
 ]
 
 [tool.ruff]
@@ -49,5 +57,6 @@ files = ["src", "tests", "eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --cov=phishtriage --cov-report=term-missing"
+pythonpath = ["."]
+addopts = "-ra --import-mode=importlib --strict-markers --cov=phishtriage --cov-report=term-missing"
 markers = ["live: calls real external APIs; run manually only"]
