@@ -24,8 +24,27 @@ def normalize_header(value: str, limit: int) -> str:
     return value.encode("utf-8", "surrogateescape").decode("utf-8", "replace")[:limit]
 
 
+def _raw_values(msg: Message, name: str) -> list[str]:
+    """Raw, unparsed values of every header named `name` (case-insensitive), top first."""
+    wanted = name.casefold()
+    return [str(value) for key, value in msg.raw_items() if key.casefold() == wanted]
+
+
+def _raw_too_long(msg: Message, name: str, limit: int) -> bool:
+    """True if any raw `name` header exceeds `limit` characters.
+
+    Structured parsing in the stdlib can be super-linear on long, repetitive values
+    (e.g. a From header with thousands of addresses), so oversized headers skip it.
+    """
+    return any(len(value) > limit for value in _raw_values(msg, name))
+
+
 def header_text(msg: Message, name: str, limit: int) -> str | None:
     """Returns the text of a header, truncated to the specified limit."""
+
+    if _raw_too_long(msg, name, limit):
+        raw = _raw_values(msg, name)
+        return normalize_header(raw[0][: limit * 2], limit)
 
     try:
         value = msg[name]
@@ -34,6 +53,8 @@ def header_text(msg: Message, name: str, limit: int) -> str | None:
 
         return normalize_header(str(value), limit)
 
+    except MemoryError:
+        raise
     except Exception:
         for header_name, raw_value in msg.raw_items():
             if header_name.casefold() == name.casefold():
@@ -61,6 +82,9 @@ def parse_addresses(
 
     result: list[Address] = []
 
+    if _raw_too_long(msg, name, limits.max_header_value_chars):
+        return _raw_addresses(msg, name, limits)
+
     try:
         header = msg[name]
         if header is None:
@@ -85,29 +109,34 @@ def parse_addresses(
             result.append(Address(display_name, addr, domain))
 
         return tuple(result)
+    except MemoryError:
+        raise
     except Exception:
-        result.clear()
+        return _raw_addresses(msg, name, limits)
 
-        raw_values = [
-            raw_value
-            for header_name, raw_value in msg.raw_items()
-            if header_name.casefold() == name.casefold()
-        ]
 
-        parsed_addresses = getaddresses(raw_values)
+def _raw_addresses(msg: Message, name: str, limits: ParseLimits) -> tuple[Address, ...]:
+    """Linear-time fallback: parse addresses from the raw header text.
 
-        for display_name, raw_addr in parsed_addresses:
-            if len(result) >= limits.max_addresses:
-                break
+    Each raw value is cut to max_header_value_chars first, so the work is bounded
+    no matter how long the header is. An address cut in half at the boundary is
+    simply dropped or kept as a fragment; the result is capped at max_addresses anyway.
+    """
+    limit = limits.max_header_value_chars
+    raw_values = [value[:limit] for value in _raw_values(msg, name)]
 
-            if not raw_addr:
-                continue
+    result: list[Address] = []
+    for display_name, raw_addr in getaddresses(raw_values):
+        if len(result) >= limits.max_addresses:
+            break
+        if not raw_addr:
+            continue
 
-            display_name = normalize_header(display_name or "", limits.max_header_value_chars)
-            addr = normalize_header(raw_addr or "", limits.max_header_value_chars).lower()
-            domain = addr.rpartition("@")[2] if "@" in addr else ""
-
-            result.append(Address(display_name, addr, domain))
+        addr = normalize_header(raw_addr, limit).lower()
+        if not addr:
+            continue
+        domain = addr.rpartition("@")[2] if "@" in addr else ""
+        result.append(Address(normalize_header(display_name or "", limit), addr, domain))
 
     return tuple(result)
 
@@ -123,6 +152,8 @@ def parse_date(text: str | None) -> datetime | None:
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=UTC)
         return dt.astimezone(UTC)
+    except MemoryError:
+        raise
     except Exception:
         return None
 

@@ -38,6 +38,8 @@ def load_message(
             raise ParseError("Parser returned an unexpected type, expected EmailMessage.")
     except ParseError:
         raise
+    except MemoryError:
+        raise
     except Exception as e:
         raise ParseError(type(e).__name__) from e
 
@@ -45,6 +47,8 @@ def load_message(
         if not any(name in message for name in REQUIRED_ANY):
             raise NotAnEmail("no From, Date, Subject, Message-ID or Received header")
     except ParseError:
+        raise
+    except MemoryError:
         raise
     except Exception as e:
         raise ParseError(type(e).__name__) from e
@@ -76,6 +80,8 @@ def load_message(
                 for child in current_part.iter_parts():
                     stack.append((child, depth + 1))
     except ParseError:
+        raise
+    except MemoryError:
         raise
     except Exception as e:
         raise ParseError(type(e).__name__) from e

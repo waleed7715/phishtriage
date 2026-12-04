@@ -1,5 +1,6 @@
 import io
 import unicodedata
+import warnings
 
 from PIL import Image
 from zxingcpp import zxingcpp
@@ -24,7 +25,14 @@ def decode_qr(data: bytes, limits: ParseLimits) -> tuple[str, ...]:
             if img.width * img.height > limits.max_image_pixels:
                 return ()
 
-            gray = img.convert("L")
+            side = limits.max_qr_image_side
+            img.draft("L", (side, side))
+
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                gray = img.convert("L")
+
+            gray.thumbnail((side, side))
 
             qr_codes = zxingcpp.read_barcodes(gray, formats=_QR_ONLY)
 
@@ -44,5 +52,7 @@ def decode_qr(data: bytes, limits: ParseLimits) -> tuple[str, ...]:
 
             return tuple(results)
 
+    except MemoryError:
+        raise
     except Exception:
         return ()

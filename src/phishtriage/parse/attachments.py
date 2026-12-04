@@ -200,6 +200,8 @@ def _list_zip(data: bytes, limits: ParseLimits) -> tuple[tuple[ArchiveMember, ..
     try:
         with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
             info_list = zf.infolist()
+    except MemoryError:
+        raise
     except Exception:
         return (), "bad_archive"
 
@@ -235,6 +237,8 @@ def _make_attachment(part: Message, data: bytes, limits: ParseLimits, scan_qr: b
 
     try:
         raw_name = part.get_filename()
+    except MemoryError:
+        raise
     except Exception:
         raw_name = None
 
@@ -297,6 +301,8 @@ def collect_attachments(
                     data = payload[0].as_bytes()
                 else:
                     data = b""
+            except MemoryError:
+                raise
             except Exception:
                 data = b""
 
@@ -315,6 +321,8 @@ def collect_attachments(
 
         try:
             has_filename = part.get_filename() is not None
+        except MemoryError:
+            raise
         except Exception:
             has_filename = False
 

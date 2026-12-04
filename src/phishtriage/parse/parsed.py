@@ -69,6 +69,8 @@ def _parse(raw: bytes, limits: ParseLimits, unwrap: bool) -> ParsedEmail:
 
     except ParseError:
         raise
+    except MemoryError:
+        raise
     except Exception as e:
         raise ParseError(type(e).__name__) from e
 

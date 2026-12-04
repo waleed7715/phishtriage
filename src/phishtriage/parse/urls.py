@@ -164,6 +164,8 @@ def urls_from_html(html: str) -> list[tuple[str, str, str | None]]:
 
     try:
         soup = BeautifulSoup(html, "html.parser")
+    except MemoryError:
+        raise
     except Exception:
         return []
 

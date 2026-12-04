@@ -25,6 +25,7 @@ ALL_FIELDS = [
     "sandbox_memory_bytes",
     "sandbox_cpu_seconds",
     "sandbox_wall_seconds",
+    "max_qr_image_side",
 ]
 
 BAD_VALUES: list[Any] = [0, -1, True, False, "10", None, 3.14]
@@ -51,6 +52,7 @@ def test_default_limits() -> None:
     assert limits.sandbox_memory_bytes == 100 * 1024 * 1024
     assert limits.sandbox_cpu_seconds == 20
     assert limits.sandbox_wall_seconds == 30
+    assert limits.max_qr_image_side == 2048
 
 
 def test_override_field() -> None:

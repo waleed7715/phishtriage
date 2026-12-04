@@ -26,6 +26,7 @@ class ParseLimits:
     sandbox_memory_bytes: int = 100 * 1024 * 1024
     sandbox_cpu_seconds: int = 20
     sandbox_wall_seconds: int = 30
+    max_qr_image_side: int = 2048
 
     def __post_init__(self) -> None:
         for field in dataclasses.fields(self):

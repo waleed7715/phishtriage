@@ -49,6 +49,8 @@ def decode_part(part: Message, max_chars: int) -> BodyPart | None:
         try:
             text = payload.decode(charset, errors="strict")
             break
+        except MemoryError:
+            raise
         except Exception:
             decode_errors = True
             continue

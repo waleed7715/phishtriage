@@ -5,6 +5,7 @@ import hashlib
 import io
 import pickle
 from email.message import EmailMessage
+from typing import NoReturn
 from urllib.parse import quote
 
 import pytest
@@ -173,3 +174,12 @@ def test_only_parse_errors_escape(data: bytes) -> None:
         for fn in (parse_email, parse_reported_email):
             result = fn(b"From: a@b.c\r\n" + data)
             assert isinstance(result, ParsedEmail)
+
+
+def test_memory_error_is_not_relabeled(monkeypatch: pytest.MonkeyPatch, phish_raw: bytes) -> None:
+    def _oom(*_args: object, **_kwargs: object) -> NoReturn:
+        raise MemoryError
+
+    monkeypatch.setattr("phishtriage.parse.parsed.extract_headers", _oom)
+    with pytest.raises(MemoryError):
+        parse_email(phish_raw)

@@ -162,6 +162,8 @@ def split_html(html: str, max_chars: int) -> HtmlText:
 
     try:
         soup = BeautifulSoup(html, "html.parser")
+    except MemoryError:
+        raise
     except Exception:
         return HtmlText("", (), 0, False, True)
 

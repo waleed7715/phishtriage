@@ -154,3 +154,16 @@ def test_text_and_html_urls_win_dedupe_over_qr() -> None:
 @given(st.binary(max_size=4096))
 def test_decode_qr_never_raises(data: bytes) -> None:
     assert isinstance(decode_qr(data, DEFAULT_LIMITS), tuple)
+
+
+def test_qr_in_large_image_still_decodes() -> None:
+    qr = (
+        Image.open(io.BytesIO(_qr_png(URL)))
+        .convert("L")
+        .resize((800, 800), Image.Resampling.NEAREST)
+    )
+    canvas = Image.new("L", (5000, 4000), 255)
+    canvas.paste(qr, (100, 100))
+    out = io.BytesIO()
+    canvas.save(out, format="PNG")
+    assert decode_qr(out.getvalue(), DEFAULT_LIMITS) == (URL,)

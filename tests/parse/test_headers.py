@@ -156,3 +156,14 @@ def test_parse_addresses_never_raises(value: str) -> None:
     for addr in parse_addresses(msg, "To"):
         addr.address.encode("utf-8")
         addr.display_name.encode("utf-8")
+
+
+def test_huge_address_header_takes_the_fast_path() -> None:
+    import time
+
+    one = b"Amelia, Amelia <admin@example.test>"
+    msg = _msg(b"From: " + b", ".join([one] * 2000), b"Subject: x")
+    start = time.monotonic()
+    addrs = parse_addresses(msg, "From")
+    assert time.monotonic() - start < 0.5
+    assert 0 < len(addrs) <= 100  # still parsed (by the raw path), still capped
