@@ -1,6 +1,6 @@
 """Tests for phishtriage.parse.urls: normalize_url and unwrap_url."""
 
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import pytest
 
@@ -106,7 +106,7 @@ def test_max_depth_stops_unwrapping() -> None:
         url = SL + quote(url, safe="") + "&data=1"
     final, wrapper = unwrap_url(url, max_depth=3)
     assert wrapper == "safelinks"
-    assert "safelinks.protection.outlook.com" in final  # one layer remains
+    assert urlsplit(final).hostname == "nam12.safelinks.protection.outlook.com"
 
 
 def test_unwrapped_non_http_target_stops() -> None:
