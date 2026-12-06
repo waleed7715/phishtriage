@@ -1,6 +1,7 @@
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 
+from phishtriage.checks.auth import check_auth
 from phishtriage.checks.findings import Finding, Severity
 from phishtriage.parse.parsed import ParsedEmail
 
@@ -9,7 +10,7 @@ _MAX_REFS = 20
 
 type Check = Callable[[ParsedEmail], Iterable[Finding]]
 
-DEFAULT_CHECKS: tuple[Check, ...] = ()  # later units add their checks here
+DEFAULT_CHECKS: tuple[Check, ...] = (check_auth,)  # later units add their checks here
 
 
 def run_checks(
