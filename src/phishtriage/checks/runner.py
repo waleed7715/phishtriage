@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from phishtriage.checks.auth import check_auth
 from phishtriage.checks.findings import Finding, Severity
+from phishtriage.checks.links import check_links
 from phishtriage.checks.lookalike import check_lookalike
 from phishtriage.parse.parsed import ParsedEmail
 
@@ -14,6 +15,7 @@ type Check = Callable[[ParsedEmail], Iterable[Finding]]
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_auth,
     check_lookalike,
+    check_links,
 )  # later units add their checks here
 
 
