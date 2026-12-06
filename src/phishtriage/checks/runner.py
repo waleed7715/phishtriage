@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from phishtriage.checks.auth import check_auth
 from phishtriage.checks.findings import Finding, Severity
+from phishtriage.checks.lookalike import check_lookalike
 from phishtriage.parse.parsed import ParsedEmail
 
 _MAX_MESSAGE_CHARS = 300
@@ -10,7 +11,10 @@ _MAX_REFS = 20
 
 type Check = Callable[[ParsedEmail], Iterable[Finding]]
 
-DEFAULT_CHECKS: tuple[Check, ...] = (check_auth,)  # later units add their checks here
+DEFAULT_CHECKS: tuple[Check, ...] = (
+    check_auth,
+    check_lookalike,
+)  # later units add their checks here
 
 
 def run_checks(
