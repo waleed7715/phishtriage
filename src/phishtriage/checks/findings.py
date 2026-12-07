@@ -53,3 +53,13 @@ def ref_received(index: int) -> str:
 def ref_hidden(html_index: int, span_index: int) -> str:
     """Generate a reference for a hidden element in HTML."""
     return f"html:{html_index}/hidden:{span_index}"
+
+
+def ref_html(index: int) -> str:
+    """Generate a reference for an HTML element."""
+    return f"html:{index}"
+
+
+def ref_plain(index: int) -> str:
+    """Generate a reference for a plain text element."""
+    return f"plain:{index}"

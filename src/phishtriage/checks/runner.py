@@ -4,6 +4,7 @@ from dataclasses import replace
 from phishtriage.checks.attachments import check_attachments
 from phishtriage.checks.auth import check_auth
 from phishtriage.checks.findings import Finding, Severity
+from phishtriage.checks.injection import check_injection
 from phishtriage.checks.links import check_links
 from phishtriage.checks.lookalike import check_lookalike
 from phishtriage.parse.parsed import ParsedEmail
@@ -18,6 +19,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_lookalike,
     check_links,
     check_attachments,
+    check_injection,
 )  # later units add their checks here
 
 
