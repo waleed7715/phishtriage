@@ -1,6 +1,7 @@
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 
+from phishtriage.checks.attachments import check_attachments
 from phishtriage.checks.auth import check_auth
 from phishtriage.checks.findings import Finding, Severity
 from phishtriage.checks.links import check_links
@@ -16,6 +17,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_auth,
     check_lookalike,
     check_links,
+    check_attachments,
 )  # later units add their checks here
 
 
