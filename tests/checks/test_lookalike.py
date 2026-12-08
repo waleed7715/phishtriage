@@ -2,10 +2,11 @@
 
 import pytest
 
+from phishtriage.checks.baseline import Verdict, baseline_verdict
 from phishtriage.checks.brands import BRANDS
 from phishtriage.checks.findings import Finding, Severity
 from phishtriage.checks.lookalike import _one_edit_apart, _skeleton, check_lookalike
-from phishtriage.checks.runner import DEFAULT_CHECKS
+from phishtriage.checks.runner import DEFAULT_CHECKS, run_checks
 from phishtriage.parse import ParsedEmail, parse_email
 from phishtriage.parse.domains import domain_info
 
@@ -164,3 +165,49 @@ def test_sender_and_link_on_the_same_host_share_a_finding() -> None:
 
 def test_registered_as_a_default_check() -> None:
     assert check_lookalike in DEFAULT_CHECKS
+
+
+CAMPAIGN = (
+    "https://www.hotmail.com-pt-br784044166contapremium@"
+    "dete1-489991573399.southamerica-east1.run.app"
+)
+
+
+def _userinfo_findings(url: str) -> list[Finding]:
+    return [
+        f
+        for f in check_lookalike(_parsed("a@example.com", url))
+        if f.code == "lookalike.brand_in_userinfo"
+    ]
+
+
+def test_brand_domain_before_the_at_sign() -> None:
+    (f,) = _userinfo_findings(CAMPAIGN)
+    assert f.severity is Severity.HIGH
+    assert "Microsoft" in f.message
+    assert "run.app" in f.message
+    assert "784044166" not in f.message  # never echo the userinfo text
+    assert f.refs == ("url:0",)
+
+
+def test_brand_domain_with_country_suffix() -> None:
+    (f,) = _userinfo_findings("https://www.google.com.br-ptbr110929622@evil.xyz/desenrola/")
+    assert "Google" in f.message
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://user@www.paypal.com/account",  # userinfo names no brand
+        "https://paypal.com@www.paypal.com/x",  # real host is the brand itself
+        "https://nothotmail.com-x@evil.xyz/",  # brand domain only inside a longer word
+        "https://evil.xyz/hotmail.com/login",  # brand in the path, no userinfo at all
+    ],
+)
+def test_no_userinfo_disguise(url: str) -> None:
+    assert _userinfo_findings(url) == []
+
+
+def test_campaign_link_is_now_malicious() -> None:
+    result = baseline_verdict(run_checks(_parsed("a@example.com", CAMPAIGN)))
+    assert result.verdict is Verdict.MALICIOUS

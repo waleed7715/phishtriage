@@ -1,5 +1,6 @@
 import contextlib
 import re
+from urllib.parse import urlsplit
 
 import idna
 
@@ -71,11 +72,15 @@ _BRAND_LABELS: tuple[tuple[str, str, Brand], ...] = tuple(
     for label in [domain.split(".")[0]]
 )
 
+_BRAND_DOMAIN_PATTERNS: tuple[tuple[re.Pattern[str], Brand], ...] = tuple(
+    (re.compile(rf"(?<![a-z0-9-]){re.escape(domain)}(?![a-z0-9])"), brand)
+    for brand in BRANDS
+    for domain in brand.domains
+)
 
 _KEYWORDS: tuple[tuple[str, Brand], ...] = tuple(
     (_skeleton(k), brand) for brand in BRANDS for k in brand.keywords
 )
-
 
 _LEGIT: frozenset[str] = frozenset(d for brand in BRANDS for d in brand.domains)
 
@@ -201,6 +206,27 @@ def _classify(
     return None
 
 
+def _userinfo(url: str) -> str:
+    """Lowercased text before the last '@' in the URL's netloc; '' if there is none."""
+
+    netloc = urlsplit(url).netloc
+
+    if "@" not in netloc:
+        return ""
+
+    return netloc.rpartition("@")[0].lower()
+
+
+def _brand_in_text(text: str) -> Brand | None:
+    """The first brand whose real domain appears as a whole domain in `text`."""
+
+    for pattern, brand in _BRAND_DOMAIN_PATTERNS:
+        if pattern.search(text):
+            return brand
+
+    return None
+
+
 def check_lookalike(parsed: ParsedEmail) -> list[Finding]:
     """Sender and link domains that imitate a known brand without being one."""
 
@@ -221,6 +247,34 @@ def check_lookalike(parsed: ParsedEmail) -> list[Finding]:
 
         findings.append(
             Finding(code, severity, f"{host} looks like {brand.name} ({reason})", tuple(refs))
+        )
+
+    disguised: dict[str, tuple[Brand, list[str]]] = {}
+
+    for i, u in enumerate(parsed.urls):
+        info = _userinfo(u.url)
+
+        if not info:
+            continue
+
+        local_brand: Brand | None = _brand_in_text(info)
+
+        if local_brand is None:
+            continue
+
+        if domain_info(u.host).registrable in brand.domains:
+            continue
+
+        disguised.setdefault(u.host, (brand, []))[1].append(ref_url(i))
+
+    for host, (brand, refs) in disguised.items():
+        findings.append(
+            Finding(
+                "lookalike.brand_in_userinfo",
+                Severity.HIGH,
+                f"{host} is disguised as {brand.name} (a {brand.name} domain appears before the @)",
+                tuple(refs),
+            )
         )
 
     return findings
