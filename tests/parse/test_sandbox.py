@@ -41,6 +41,18 @@ def test_memory_limit() -> None:
         run_sandboxed(t.eat_memory, b"", FAST)
 
 
+def test_result_too_big_to_send_reports_memory() -> None:
+    limits = ParseLimits(sandbox_memory_bytes=64 * 1024 * 1024, sandbox_cpu_seconds=5)
+    with pytest.raises(ResourceExceeded, match="memory"):  # not "Child exited with code 1"
+        run_sandboxed(t.result_too_big_to_send, b"", limits)
+
+
+def test_memory_budget_is_on_top_of_the_child_startup_footprint() -> None:
+    # 8 MB fits a 32 MB budget even though the interpreter alone is larger than 32 MB.
+    limits = ParseLimits(sandbox_memory_bytes=32 * 1024 * 1024, sandbox_cpu_seconds=5)
+    assert run_sandboxed(t.allocate_8mb, b"", limits) == 8 * 1024 * 1024
+
+
 def test_cpu_limit_kills_the_child() -> None:
     with pytest.raises(ResourceExceeded, match="exited"):
         run_sandboxed(t.spin, b"", FAST)
