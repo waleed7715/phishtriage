@@ -119,4 +119,34 @@ BRANDS: tuple[Brand, ...] = (
         keywords=("bankofamerica",),
         domains=("bankofamerica.com",),
     ),
+    Brand(
+        name="Visa",
+        keywords=("visa",),
+        domains=("visa.com",),
+    ),
+    Brand(
+        name="Mastercard",
+        keywords=("mastercard",),
+        domains=("mastercard.com",),
+    ),
+    Brand(
+        name="MetaMask",
+        keywords=("metamask",),
+        domains=("metamask.io",),
+    ),
+    Brand(
+        name="OKX",
+        keywords=("okx",),
+        domains=("okx.com",),
+    ),
+    Brand(
+        name="Binance",
+        keywords=("binance",),
+        domains=("binance.com",),
+    ),
+    Brand(
+        name="Ledger",
+        keywords=("ledger",),
+        domains=("ledger.com",),
+    ),
 )

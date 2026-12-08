@@ -106,12 +106,14 @@ def test_ordinary_domains_are_not_flagged(url: str) -> None:
 
 
 def test_typosquat_sender() -> None:
-    (f,) = check_lookalike(_parsed("PayPal <service@paypa1.com>"))
-    assert f.code == "lookalike.typosquat"
+    findings = check_lookalike(_parsed("PayPal <service@paypa1.com>"))
+    (f,) = [f for f in findings if f.code == "lookalike.typosquat"]
     assert f.severity is Severity.HIGH
     assert "PayPal" in f.message
     assert "paypa1.com" in f.message
     assert f.refs == ("header:from",)
+    # The display name is a separate deception, reported separately
+    assert "lookalike.display_name_brand" in {x.code for x in findings}
 
 
 @pytest.mark.parametrize(

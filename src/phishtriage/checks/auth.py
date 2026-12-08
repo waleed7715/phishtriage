@@ -97,15 +97,28 @@ def _verdict_findings(parsed: ParsedEmail) -> list[Finding]:
 def _mismatch_findings(parsed: ParsedEmail) -> list[Finding]:
     """Findings based on mismatches between From and other headers."""
 
+    findings: list[Finding] = []
+
     h = parsed.headers
 
     if not h.from_ or not h.from_[0].domain:
         return []
 
     from_addr = h.from_[0]
-    from_reg = _reg(from_addr.domain)
 
-    findings: list[Finding] = []
+    # Sender domain must be a real internet domain
+    info = domain_info(from_addr.domain)
+    if info.registrable is None and not info.is_ip:
+        findings.append(
+            Finding(
+                "auth.invalid_sender_domain",
+                Severity.MEDIUM,
+                f"Sender domain {from_addr.domain} is not a valid internet domain",
+                (ref_header("From"),),
+            )
+        )
+
+    from_reg = _reg(from_addr.domain)
 
     for m in _EMAIL_IN_TEXT_RE.finditer(from_addr.display_name):
         shown = m.group(1).lower()

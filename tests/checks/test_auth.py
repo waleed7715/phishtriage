@@ -91,7 +91,7 @@ def test_microsoft_compauth_fail() -> None:
 def test_neutral_results_are_not_findings() -> None:
     p = _parsed(
         b"Authentication-Results: mx.test; spf=none; dkim=none; dmarc=none; spf=temperror",
-        b"From: a@a.test",
+        b"From: a@example.com",
     )
     assert check_auth(p) == []
 

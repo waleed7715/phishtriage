@@ -86,6 +86,51 @@ _LEGIT: frozenset[str] = frozenset(d for brand in BRANDS for d in brand.domains)
 
 _TOKEN_SPLIT = re.compile(r"[.-]")
 
+_NAME_TOKEN_SPLIT = re.compile(r"[\W_]+")
+
+
+def _display_name_finding(parsed: ParsedEmail) -> Finding | None:
+    """Brand named in the From display name while the sender domain isn't that brand's."""
+
+    from_ = parsed.headers.from_
+
+    if not from_ or not from_[0].display_name:
+        return None
+
+    addr = from_[0]
+
+    sender_reg = domain_info(addr.domain).registrable if addr.domain else None
+
+    for token in _NAME_TOKEN_SPLIT.split(addr.display_name):
+        if not token:
+            continue
+
+        token_skel = _skeleton(token)
+
+        for kw_skel, brand in _KEYWORDS:
+            if token_skel != kw_skel:
+                continue
+
+            if sender_reg in brand.domains:
+                return None
+
+            homograph = not token.isascii()
+
+            code, severity = (
+                ("lookalike.display_name_homograph", Severity.HIGH)
+                if homograph
+                else ("lookalike.display_name_brand", Severity.MEDIUM)
+            )
+
+            return Finding(
+                code,
+                severity,
+                f"Display name claims {brand.name} but the sender is {addr.domain or 'unknown'}",
+                (ref_header("From"),),
+            )
+
+    return None
+
 
 def _one_edit_apart(a: str, b: str) -> bool:
     if a == b:
@@ -161,7 +206,6 @@ def _split_host(host: str) -> tuple[str, list[str], list[str], bool] | None:
     label = info.registrable[: -(len(info.suffix) + 1)]  # "paypa1.com" → "paypa1"
 
     if info.is_idn:
-        # TODO: try label = idna.decode(label)  except UnicodeError (idna.IDNAError is one): keep it
         with contextlib.suppress(idna.IDNAError):
             label = idna.decode(label)
 
@@ -278,5 +322,10 @@ def check_lookalike(parsed: ParsedEmail) -> list[Finding]:
                 tuple(refs),
             )
         )
+
+    display = _display_name_finding(parsed)
+
+    if display is not None:
+        findings.append(display)
 
     return findings
