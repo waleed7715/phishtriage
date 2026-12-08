@@ -243,10 +243,12 @@ def check_lookalike(parsed: ParsedEmail) -> list[Finding]:
         if match is None:
             continue
 
-        code, severity, brand, reason = match
+        code, severity, matched_brand, reason = match
 
         findings.append(
-            Finding(code, severity, f"{host} looks like {brand.name} ({reason})", tuple(refs))
+            Finding(
+                code, severity, f"{host} looks like {matched_brand.name} ({reason})", tuple(refs)
+            )
         )
 
     disguised: dict[str, tuple[Brand, list[str]]] = {}
@@ -257,15 +259,15 @@ def check_lookalike(parsed: ParsedEmail) -> list[Finding]:
         if not info:
             continue
 
-        local_brand: Brand | None = _brand_in_text(info)
+        userinfo_brand = _brand_in_text(info)
 
-        if local_brand is None:
+        if userinfo_brand is None:
             continue
 
-        if domain_info(u.host).registrable in brand.domains:
+        if domain_info(u.host).registrable in userinfo_brand.domains:
             continue
 
-        disguised.setdefault(u.host, (brand, []))[1].append(ref_url(i))
+        disguised.setdefault(u.host, (userinfo_brand, []))[1].append(ref_url(i))
 
     for host, (brand, refs) in disguised.items():
         findings.append(
