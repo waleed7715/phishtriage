@@ -45,3 +45,12 @@ def write_file(raw: bytes, limits: ParseLimits) -> int:
     with open(raw.decode(), "w") as f:
         f.write("leaked email content")
     return 0
+
+
+def result_too_big_to_send(raw: bytes, limits: ParseLimits) -> list[bytes]:
+    # Fits in the budget, but pickling it for the pipe needs the same again.
+    return [bytes(1024 * 1024) for _ in range(limits.sandbox_memory_bytes * 6 // 10 // 2**20)]
+
+
+def allocate_8mb(raw: bytes, limits: ParseLimits) -> int:
+    return len(bytearray(8 * 1024 * 1024))
