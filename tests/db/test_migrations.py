@@ -59,4 +59,5 @@ def test_upgrade_then_downgrade() -> None:
         with engine.connect() as conn:
             assert "intel_cache" not in inspect(conn).get_table_names()
     finally:
+        command.upgrade(_alembic(URL), "head")
         engine.dispose()
