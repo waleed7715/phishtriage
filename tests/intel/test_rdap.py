@@ -128,7 +128,7 @@ async def test_unsupported_answers_are_unavailable(status: int) -> None:
 @respx.mock
 async def test_invalid_json_is_unavailable() -> None:
     respx.get(URL).mock(return_value=httpx.Response(200, content=b"<html>not rdap</html>"))
-    with pytest.raises(IntelUnavailable, match="invalid RDAP response"):
+    with pytest.raises(IntelUnavailable, match="rdap: invalid response"):
         await _client().lookup(DOMAIN, now=NOW)
 
 

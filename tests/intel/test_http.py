@@ -1,5 +1,7 @@
 """Tests for the shared HTTP layer: rate limiting, retries, size caps and secret handling."""
 
+import json
+
 import httpx
 import pytest
 import respx
@@ -174,3 +176,13 @@ async def test_secrets_never_appear_in_errors() -> None:
 def test_secrets_with_redirects_are_refused() -> None:
     with pytest.raises(ValueError, match="redirect"):
         IntelHttpClient("x", BASE, secret_headers={"x-apikey": KEY}, follow_redirects=True)
+
+
+@respx.mock
+async def test_json_body_is_sent() -> None:
+    route = respx.post(f"{BASE}/api").mock(return_value=httpx.Response(200, json={}))
+    async with _client(FakeTime()) as c:
+        await c.request("POST", "/api", json={"query": "search_ioc", "search_term": "evil.xyz"})
+    sent = route.calls.last.request
+    assert json.loads(sent.content) == {"query": "search_ioc", "search_term": "evil.xyz"}
+    assert sent.headers["content-type"] == "application/json"

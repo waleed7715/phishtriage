@@ -121,6 +121,7 @@ class IntelHttpClient:
         *,
         params: Mapping[str, str] | None = None,
         data: Mapping[str, str] | None = None,
+        json: Any = None,
     ) -> HttpReply:
         """Send one request with rate limiting, retries, backoff and a response size cap."""
 
@@ -136,7 +137,9 @@ class IntelHttpClient:
 
             try:
                 # 2. Send, and read the body with a running size check
-                async with self._client.stream(method, path, params=params, data=data) as resp:
+                async with self._client.stream(
+                    method, path, params=params, data=data, json=json
+                ) as resp:
                     body = bytearray()
                     async for chunk in resp.aiter_bytes():
                         body.extend(chunk)
