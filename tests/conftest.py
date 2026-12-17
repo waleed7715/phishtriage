@@ -8,6 +8,7 @@ from alembic import command
 from alembic.config import Config
 from pydantic import ValidationError
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from phishtriage.config import Settings
 from phishtriage.db import create_engine
@@ -34,11 +35,16 @@ def test_database_url() -> str:
 
 
 @pytest.fixture
-async def cache(test_database_url: str) -> AsyncIterator[IntelCache]:
+async def db_engine(test_database_url: str) -> AsyncIterator[AsyncEngine]:
     engine = create_engine(test_database_url)
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE intel_cache"))
+        await conn.execute(text("TRUNCATE intel_cache, intel_quota"))
     try:
-        yield IntelCache(engine)
+        yield engine
     finally:
         await engine.dispose()
+
+
+@pytest.fixture
+async def cache(db_engine: AsyncEngine) -> IntelCache:
+    return IntelCache(db_engine)

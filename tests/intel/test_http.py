@@ -7,7 +7,7 @@ import pytest
 import respx
 
 from phishtriage.intel.errors import IntelUnavailable
-from phishtriage.intel.http import HttpReply, IntelHttpClient, RateLimiter
+from phishtriage.intel.http import Chain, HttpReply, IntelHttpClient, RateLimiter
 
 BASE = "https://intel.example.test"
 KEY = "test-api-key"
@@ -186,3 +186,23 @@ async def test_json_body_is_sent() -> None:
     sent = route.calls.last.request
     assert json.loads(sent.content) == {"query": "search_ioc", "search_term": "evil.xyz"}
     assert sent.headers["content-type"] == "application/json"
+
+
+async def test_chain_acquires_in_order_and_stops_on_error() -> None:
+    order: list[str] = []
+
+    class Part:
+        def __init__(self, name: str, fail: bool = False) -> None:
+            self.name, self.fail = name, fail
+
+        async def acquire(self) -> None:
+            order.append(self.name)
+            if self.fail:
+                raise RuntimeError(self.name)
+
+    await Chain(Part("rate"), Part("quota")).acquire()
+    assert order == ["rate", "quota"]
+    order.clear()
+    with pytest.raises(RuntimeError, match="quota"):
+        await Chain(Part("rate"), Part("quota", fail=True), Part("never")).acquire()
+    assert order == ["rate", "quota"]

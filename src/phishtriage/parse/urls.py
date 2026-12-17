@@ -167,7 +167,6 @@ def urls_from_html(html: str) -> list[tuple[str, str, str | None]]:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", MarkupResemblesLocatorWarning)
             soup = BeautifulSoup(html, "html.parser")
-        soup = BeautifulSoup(html, "html.parser")
     except MemoryError:
         raise
     except Exception:

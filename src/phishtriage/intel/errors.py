@@ -9,3 +9,7 @@ class IntelError(Exception):
 
 class IntelUnavailable(IntelError):
     """The source couldn't be reached or didn't answer usefully, after retries."""
+
+
+class IntelQuotaExceeded(IntelError):
+    """The source's budget for today is spent; try again after it resets."""

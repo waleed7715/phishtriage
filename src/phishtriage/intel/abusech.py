@@ -3,6 +3,7 @@ from typing import Any
 
 from phishtriage.intel.client import CachedIntelClient
 from phishtriage.intel.errors import IntelUnavailable
+from phishtriage.intel.fields import int_field, strings_list, text_field
 from phishtriage.intel.http import HttpReply, IntelHttpClient, RateLimiter
 from phishtriage.intel.models import Indicator, IndicatorKind, LookupStatus
 
@@ -23,58 +24,6 @@ def make_abusech_http(
         limiter=RateLimiter(2, 1.0),
         **overrides,
     )
-
-
-def _text(value: object, limit: int = 200) -> str | None:
-    """A non-empty string, stripped and cut to `limit`; None for anything else."""
-
-    if isinstance(value, str):
-        value = value.strip()
-
-        if value:
-            return value[:limit]
-
-    return None
-
-
-def _strings(value: object, limit: int = 10) -> list[str]:
-    """Distinct non-empty strings from a list, in order, each cut to 200 chars, at most `limit`."""
-
-    if isinstance(value, list):
-        seen: set[str] = set()
-        result: list[str] = []
-
-        for item in value:
-            text = _text(item)
-
-            if text and text not in seen:
-                seen.add(text)
-                result.append(text)
-
-                if len(result) >= limit:
-                    break
-
-        return result
-
-    return []
-
-
-def _int(value: object) -> int | None:
-    """An int, or None for anything else."""
-
-    if isinstance(value, bool):
-        return None
-
-    if isinstance(value, int):
-        return value
-
-    if isinstance(value, (str, bytes, bytearray)):
-        try:
-            return int(value)
-        except (ValueError, OverflowError):
-            return None
-
-    return None
 
 
 class _AbuseChClient(CachedIntelClient):
@@ -99,7 +48,7 @@ class _AbuseChClient(CachedIntelClient):
         if qs == not_found:
             return LookupStatus.NOT_FOUND
 
-        raise IntelUnavailable(self.source, f"unexpected query_status {_text(qs, 40)!r}")
+        raise IntelUnavailable(self.source, f"unexpected query_status {text_field(qs, 40)!r}")
 
 
 class UrlhausClient(_AbuseChClient):
@@ -132,10 +81,10 @@ class UrlhausClient(_AbuseChClient):
 
 def _urlhaus_url(payload: dict[str, Any]) -> dict[str, Any]:
     return {
-        "threat": _text(payload.get("threat")),
-        "url_status": _text(payload.get("url_status")),
-        "tags": _strings(payload.get("tags")),
-        "date_added": _text(payload.get("date_added")),
+        "threat": text_field(payload.get("threat")),
+        "url_status": text_field(payload.get("url_status")),
+        "tags": strings_list(payload.get("tags")),
+        "date_added": text_field(payload.get("date_added")),
     }
 
 
@@ -152,14 +101,14 @@ def _urlhaus_host(payload: dict[str, Any]) -> dict[str, Any]:
         if isinstance(entry.get("tags"), list):
             tags.extend(entry["tags"])
 
-    count = _int(payload.get("url_count"))
+    count = int_field(payload.get("url_count"))
 
     return {
         "url_count": count if count is not None else len(entries),
         "online_count": sum(1 for e in entries if e.get("url_status") == "online"),
-        "threats": _strings(threats),
-        "tags": _strings(tags),
-        "firstseen": _text(payload.get("firstseen")),
+        "threats": strings_list(threats),
+        "tags": strings_list(tags),
+        "firstseen": text_field(payload.get("firstseen")),
     }
 
 
@@ -205,8 +154,8 @@ def _matches_ip(ioc: object, ip: str) -> bool:
 
 
 def _threatfox_summary(entries: list[dict[str, Any]]) -> dict[str, Any]:
-    confidences = [c for e in entries if (c := _int(e.get("confidence_level"))) is not None]
-    first_seen = [s for e in entries if (s := _text(e.get("first_seen"))) is not None]
+    confidences = [c for e in entries if (c := int_field(e.get("confidence_level"))) is not None]
+    first_seen = [s for e in entries if (s := text_field(e.get("first_seen"))) is not None]
     tags: list[object] = []
 
     for e in entries:
@@ -215,11 +164,11 @@ def _threatfox_summary(entries: list[dict[str, Any]]) -> dict[str, Any]:
 
     return {
         "matches": len(entries),
-        "malware": _strings([e.get("malware_printable") for e in entries]),
-        "threat_types": _strings([e.get("threat_type") for e in entries]),
+        "malware": strings_list([e.get("malware_printable") for e in entries]),
+        "threat_types": strings_list([e.get("threat_type") for e in entries]),
         "max_confidence": max(confidences) if confidences else None,
         "first_seen": min(first_seen) if first_seen else None,
-        "tags": _strings(tags),
+        "tags": strings_list(tags),
     }
 
 
@@ -249,10 +198,10 @@ class MalwareBazaarClient(_AbuseChClient):
         return (
             status,
             {
-                "signature": _text(first.get("signature")),
-                "file_type": _text(first.get("file_type")),
-                "first_seen": _text(first.get("first_seen")),
-                "delivery_method": _text(first.get("delivery_method")),
-                "tags": _strings(first.get("tags")),
+                "signature": text_field(first.get("signature")),
+                "file_type": text_field(first.get("file_type")),
+                "first_seen": text_field(first.get("first_seen")),
+                "delivery_method": text_field(first.get("delivery_method")),
+                "tags": strings_list(first.get("tags")),
             },
         )

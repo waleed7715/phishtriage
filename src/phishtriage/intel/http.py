@@ -3,7 +3,7 @@ import json
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any, Protocol, Self
 
 import httpx
 
@@ -21,6 +21,21 @@ def _parse_retry_after(value: str | None) -> float | None:
     value = value.strip()
 
     return float(value) if value.isdigit() and float(value) >= 0 else None
+
+
+class Acquirer(Protocol):
+    async def acquire(self) -> None: ...
+
+
+class Chain:
+    """Acquire from several limiters, in order (e.g. per-minute rate, then daily quota)."""
+
+    def __init__(self, *parts: Acquirer) -> None:
+        self._parts = parts
+
+    async def acquire(self) -> None:
+        for part in self._parts:
+            await part.acquire()
 
 
 class RateLimiter:
@@ -79,7 +94,7 @@ class IntelHttpClient:
         *,
         headers: Mapping[str, str] | None = None,
         secret_headers: Mapping[str, str] | None = None,
-        limiter: RateLimiter | None = None,
+        limiter: Acquirer | None = None,
         timeout: float = 10.0,
         max_retries: int = 3,
         backoff_base: float = 0.5,

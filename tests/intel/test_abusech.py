@@ -25,6 +25,8 @@ NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 KEY = "abusech-test-key"
 HASH = "a" * 64
 
+EICAR_SHA256 = "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"
+
 
 async def _no_sleep(_s: float) -> None:
     return None
@@ -310,4 +312,20 @@ async def test_live_abusech_round_trip() -> None:
     key = _live_key()
     async with make_abusech_http("urlhaus", URLHAUS_BASE, key) as http:
         r = await UrlhausClient(http).lookup(Indicator.domain("example.com"))
+    assert r.status in (LookupStatus.FOUND, LookupStatus.NOT_FOUND)
+
+
+@pytest.mark.live
+async def test_live_threatfox_round_trip() -> None:
+    key = _live_key()
+    async with make_abusech_http("threatfox", THREATFOX_BASE, key) as http:
+        r = await ThreatFoxClient(http).lookup(Indicator.domain("example.com"))
+    assert r.status in (LookupStatus.FOUND, LookupStatus.NOT_FOUND)
+
+
+@pytest.mark.live
+async def test_live_malwarebazaar_round_trip() -> None:
+    key = _live_key()
+    async with make_abusech_http("malwarebazaar", MALWAREBAZAAR_BASE, key) as http:
+        r = await MalwareBazaarClient(http).lookup(Indicator.sha256(EICAR_SHA256))
     assert r.status in (LookupStatus.FOUND, LookupStatus.NOT_FOUND)

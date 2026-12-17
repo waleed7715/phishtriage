@@ -55,6 +55,7 @@ def test_upgrade_then_downgrade() -> None:
                 conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).scalar()
                 == 1
             )
+            assert "intel_quota" in insp.get_table_names()
         command.downgrade(_alembic(URL), "base")
         with engine.connect() as conn:
             assert "intel_cache" not in inspect(conn).get_table_names()
