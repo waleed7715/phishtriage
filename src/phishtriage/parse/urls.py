@@ -1,10 +1,11 @@
 import re
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
 
 import idna
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup, MarkupResemblesLocatorWarning, Tag
 
 from phishtriage.parse.limits import DEFAULT_LIMITS, ParseLimits
 
@@ -163,7 +164,9 @@ def urls_from_html(html: str) -> list[tuple[str, str, str | None]]:
     """Extract URLs from HTML content using BeautifulSoup."""
 
     try:
-        soup = BeautifulSoup(html, "html.parser")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", MarkupResemblesLocatorWarning)
+            soup = BeautifulSoup(html, "html.parser")
     except MemoryError:
         raise
     except Exception:
