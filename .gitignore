@@ -19,3 +19,5 @@ wheels/
 *.eml
 *.msg
 !tests/fixtures/**/*.eml
+
+.coverage
