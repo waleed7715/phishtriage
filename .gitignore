@@ -19,3 +19,12 @@ wheels/
 *.eml
 *.msg
 !tests/fixtures/**/*.eml
+
+<<<<<<< Updated upstream
+.coverage
+=======
+# pytest-cov data
+.coverage
+.coverage.*
+htmlcov/
+>>>>>>> Stashed changes

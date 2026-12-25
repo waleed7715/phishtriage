@@ -16,6 +16,20 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: phishtriage
+          POSTGRES_PASSWORD: ci_throwaway
+          POSTGRES_DB: phishtriage_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U phishtriage"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://phishtriage:ci_throwaway@localhost:5432/phishtriage_test
+      TEST_DATABASE_URL: postgresql+psycopg://phishtriage:ci_throwaway@localhost:5432/phishtriage_test
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
