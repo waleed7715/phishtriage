@@ -1,26 +1,28 @@
 {
-  "total": 20,
-  "ok": 20,
+  "total": 500,
+  "ok": 500,
   "parse_error": 0,
   "crash": 0,
-  "rules_recall": 0.55,
-  "intel_recall": 0.6,
-  "rules_malicious": 0.2,
-  "intel_malicious": 0.3,
-  "upgraded": 3,
+  "rules_recall": 0.528,
+  "intel_recall": 0.622,
+  "rules_malicious": 0.236,
+  "intel_malicious": 0.334,
+  "upgraded": 91,
   "intel_code_frequency": {
-    "intel.domain_unregistered": 7,
-    "intel.lookup_failed": 6,
-    "intel.urlhaus_listed": 1
+    "intel.domain_unregistered": 159,
+    "intel.lookup_failed": 106,
+    "intel.urlhaus_listed": 47,
+    "intel.domain_new": 16
   },
   "lookup_errors": {
-    "rdap": 6
+    "rdap": 128,
+    "urlhaus": 4
   },
   "from_snapshot": 20,
-  "avg_indicators": 7.85,
-  "intel_recall_no_unreg": 0.55,
-  "intel_malicious_no_unreg": 0.25,
-  "wall_seconds": 10.5,
+  "avg_indicators": 5.53,
+  "intel_recall_no_unreg": 0.572,
+  "intel_malicious_no_unreg": 0.284,
+  "wall_seconds": 2318.8,
   "sources": [
     "malwarebazaar",
     "rdap",

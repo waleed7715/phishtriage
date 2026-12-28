@@ -63,7 +63,11 @@ def test_collects_and_merges_indicators() -> None:
     assert evil.roles == frozenset({"sender", "reply_to", "link"})
     assert by[Indicator.url("https://pay.evil.xyz/x")].refs == ("url:0",)
     assert by[Indicator.ip("192.0.2.7")].refs == ("url:1",)
-    assert Indicator.domain("192.0.2.7") not in by if False else True  # IPs are not domains
+    assert not [
+        i
+        for i in items
+        if i.indicator.kind is IndicatorKind.DOMAIN and i.indicator.value == "192.0.2.7"
+    ]
 
 
 def test_attachment_hash_is_collected() -> None:
