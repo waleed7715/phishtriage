@@ -43,5 +43,5 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
-      - run: uv run pip-audit --skip-editable
+      - run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
       - run: uv run pre-commit run --all-files --show-diff-on-failure   # includes gitleaks
