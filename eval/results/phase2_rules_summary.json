@@ -7,14 +7,14 @@
     "email/sample-10009.eml",
     "email/sample-10011.eml",
     "email/sample-10014.eml",
-    "email/sample-10016.eml",
     "email/sample-10017.eml",
+    "email/sample-10016.eml",
     "email/sample-10018.eml",
     "email/sample-10019.eml",
-    "email/sample-10024.eml",
     "email/sample-10025.eml",
-    "email/sample-10027.eml",
     "email/sample-10026.eml",
+    "email/sample-10024.eml",
+    "email/sample-10027.eml",
     "email/sample-10028.eml",
     "email/sample-10031.eml",
     "email/sample-10034.eml",
@@ -71,6 +71,6 @@
     "malicious": 2739,
     "suspicious": 3938
   },
-  "wall_seconds": 1264.1,
+  "wall_seconds": 1363.5,
   "workers": 4
 }
