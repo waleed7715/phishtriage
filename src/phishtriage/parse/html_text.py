@@ -1,4 +1,5 @@
 import re
+import warnings
 from dataclasses import dataclass
 
 from bs4 import (
@@ -7,6 +8,7 @@ from bs4 import (
     Comment,
     Declaration,
     Doctype,
+    MarkupResemblesLocatorWarning,
     ProcessingInstruction,
 )
 from bs4.element import NavigableString, PageElement, Tag
@@ -161,7 +163,9 @@ def split_html(html: str, max_chars: int) -> HtmlText:
     hidden_remaining = max_chars
 
     try:
-        soup = BeautifulSoup(html, "html.parser")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", MarkupResemblesLocatorWarning)
+            soup = BeautifulSoup(html, "html.parser")
     except MemoryError:
         raise
     except Exception:
