@@ -10,11 +10,27 @@ import respx
 from phishtriage.intel.cache import IntelCache
 from phishtriage.intel.errors import IntelUnavailable
 from phishtriage.intel.models import Indicator, LookupStatus
-from phishtriage.intel.rdap import RdapClient, make_rdap_http
+from phishtriage.intel.rdap import RdapClient, icann_domain, make_rdap_http
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 DOMAIN = Indicator.domain("evil.xyz")
 URL = "https://rdap.org/domain/evil.xyz"
+
+
+SA_COM = {
+    "objectClassName": "domain",
+    "ldhName": "SA.COM",
+    "events": [{"eventAction": "registration", "eventDate": "2000-01-01T00:00:00Z"}],
+}
+
+
+REGISTRY_URL = "https://rdap.registry.test/xyz/domain/evil.xyz"
+
+
+def _via_registry(response: httpx.Response) -> respx.Route:
+    """rdap.org redirects to the registry, and the registry gives `response`."""
+    respx.get(URL).mock(return_value=httpx.Response(302, headers={"Location": REGISTRY_URL}))
+    return respx.get(REGISTRY_URL).mock(return_value=response)
 
 
 async def _no_sleep(_seconds: float) -> None:
@@ -81,7 +97,8 @@ async def test_redirect_to_the_registry_is_followed() -> None:
 
 @respx.mock
 async def test_unknown_domain_is_not_found() -> None:
-    respx.get(URL).mock(return_value=httpx.Response(404))
+    # respx.get(URL).mock(return_value=httpx.Response(404))
+    _via_registry(httpx.Response(404))
     r = await _client().lookup(DOMAIN, now=NOW)
     assert (r.status, r.data) == (LookupStatus.NOT_FOUND, {})
 
@@ -166,7 +183,8 @@ async def test_found_expires_after_seven_days(cache: IntelCache) -> None:
 @pytest.mark.db
 @respx.mock
 async def test_not_found_is_cached_for_a_day(cache: IntelCache) -> None:
-    route = respx.get(URL).mock(return_value=httpx.Response(404))
+    # route = respx.get(URL).mock(return_value=httpx.Response(404))
+    route = _via_registry(httpx.Response(404))
     client = _client(cache)
     await client.lookup(DOMAIN, now=NOW)
     await client.lookup(DOMAIN, now=NOW + timedelta(hours=23))
@@ -191,6 +209,53 @@ async def test_failures_are_never_cached(cache: IntelCache) -> None:
 @pytest.mark.live
 async def test_live_lookup() -> None:
     async with make_rdap_http() as http:
-        r = await RdapClient(http).lookup(Indicator.domain("example.com"))
+        r = await RdapClient(http, None).lookup(Indicator.domain("example.com"))
     assert r.status is LookupStatus.FOUND
     assert r.data["registered"] is not None
+
+
+def test_icann_domain_drops_private_suffixes() -> None:
+    assert icann_domain("offers4u.sa.com") == "sa.com"
+    assert icann_domain("someone.github.io") == "github.io"
+    assert icann_domain("example.co.uk") == "example.co.uk"
+    assert icann_domain("paypa1.com") == "paypa1.com"
+
+
+@respx.mock
+async def test_404_from_rdap_org_means_no_server_and_is_remembered() -> None:
+    route = respx.get(url__startswith="https://rdap.org/domain/").mock(
+        return_value=httpx.Response(404)
+    )
+    async with make_rdap_http() as http:
+        rdap = RdapClient(http, None)
+        with pytest.raises(IntelUnavailable, match=r"no RDAP server for \.de"):
+            await rdap.lookup(Indicator.domain("team-aida.de"))
+        with pytest.raises(IntelUnavailable, match=r"\.de"):
+            await rdap.lookup(Indicator.domain("bauunternehmen-mayr.de"))
+    assert route.call_count == 1  # the second .de domain never hit the network
+
+
+@respx.mock
+async def test_404_from_the_registry_is_not_found() -> None:
+    respx.get("https://rdap.org/domain/team-verkade.nl").mock(
+        return_value=httpx.Response(
+            302, headers={"Location": "https://rdap.sidn.nl/domain/team-verkade.nl"}
+        )
+    )
+    respx.get("https://rdap.sidn.nl/domain/team-verkade.nl").mock(return_value=httpx.Response(404))
+    async with make_rdap_http() as http:
+        result = await RdapClient(http, None).lookup(Indicator.domain("team-verkade.nl"))
+    assert result.status is LookupStatus.NOT_FOUND
+
+
+@respx.mock
+async def test_private_suffix_is_looked_up_at_the_registry_level() -> None:
+    route = respx.get("https://rdap.org/domain/sa.com").mock(
+        return_value=httpx.Response(200, json=SA_COM)
+    )
+    async with make_rdap_http() as http:
+        result = await RdapClient(http, None).lookup(Indicator.domain("offers4u.sa.com"))
+    assert route.called
+    assert result.status is LookupStatus.FOUND
+    assert result.indicator.value == "offers4u.sa.com"  # the result is still about what we asked
+    assert result.data["queried_domain"] == "sa.com"

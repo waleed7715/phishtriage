@@ -1,0 +1,30 @@
+{
+  "total": 20,
+  "ok": 20,
+  "parse_error": 0,
+  "crash": 0,
+  "rules_recall": 0.55,
+  "intel_recall": 0.6,
+  "rules_malicious": 0.2,
+  "intel_malicious": 0.3,
+  "upgraded": 3,
+  "intel_code_frequency": {
+    "intel.domain_unregistered": 7,
+    "intel.lookup_failed": 6,
+    "intel.urlhaus_listed": 1
+  },
+  "lookup_errors": {
+    "rdap": 6
+  },
+  "from_snapshot": 20,
+  "avg_indicators": 7.85,
+  "intel_recall_no_unreg": 0.55,
+  "intel_malicious_no_unreg": 0.25,
+  "wall_seconds": 10.5,
+  "sources": [
+    "malwarebazaar",
+    "rdap",
+    "threatfox",
+    "urlhaus"
+  ]
+}

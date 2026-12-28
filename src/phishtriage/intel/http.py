@@ -81,6 +81,7 @@ class HttpReply:
     status: int
     headers: dict[str, str]
     body: bytes
+    url: str = ""
 
     def json(self) -> Any:
         return json.loads(self.body)
@@ -164,6 +165,7 @@ class IntelHttpClient:
 
                     status = resp.status_code
                     headers = {k.lower(): v for k, v in resp.headers.items()}
+                    url = str(resp.url)
 
             except httpx.TransportError as e:
                 # 3. Timeout or connection failure: remember it, then retry
@@ -179,7 +181,7 @@ class IntelHttpClient:
 
                 else:
                     # 5. Anything else, including 404, is the answer
-                    return HttpReply(status, headers, bytes(body))
+                    return HttpReply(status, headers, bytes(body), url)
 
             # 6. Wait before the next attempt, but never after the last one
             if attempt < attempts - 1:

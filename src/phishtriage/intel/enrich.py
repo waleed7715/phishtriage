@@ -12,8 +12,11 @@ from phishtriage.intel.models import Indicator, IndicatorKind, IntelResult, Look
 class LookupClient(Protocol):
     """Anything that can look up indicators: every CachedIntelClient fits."""
 
-    source: str
-    kinds: frozenset[IndicatorKind]
+    @property
+    def source(self) -> str: ...
+
+    @property
+    def kinds(self) -> frozenset[IndicatorKind]: ...
 
     async def lookup(self, indicator: Indicator, now: datetime | None = None) -> IntelResult: ...
 

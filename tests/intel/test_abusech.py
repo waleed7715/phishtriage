@@ -329,3 +329,17 @@ async def test_live_malwarebazaar_round_trip() -> None:
     async with make_abusech_http("malwarebazaar", MALWAREBAZAAR_BASE, key) as http:
         r = await MalwareBazaarClient(http).lookup(Indicator.sha256(EICAR_SHA256))
     assert r.status in (LookupStatus.FOUND, LookupStatus.NOT_FOUND)
+
+
+@respx.mock
+async def test_threatfox_unsearchable_term_is_not_found() -> None:
+    respx.post(url__startswith=THREATFOX_BASE).mock(
+        return_value=httpx.Response(
+            200,
+            json={"query_status": "illegal_search_term", "data": "Your search term is not valid"},
+        )
+    )
+    async with make_abusech_http("threatfox", THREATFOX_BASE, "k") as http:
+        result = await ThreatFoxClient(http, None).lookup(Indicator.domain("t.co"))
+    assert result.status is LookupStatus.NOT_FOUND
+    assert result.data == {"unsearchable": True}

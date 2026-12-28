@@ -130,6 +130,10 @@ class ThreatFoxClient(_AbuseChClient):
         )
 
         payload = self._payload(reply)
+
+        if payload.get("query_status") == "illegal_search_term":
+            return LookupStatus.NOT_FOUND, {"unsearchable": True}
+
         status = self._status(payload, "ok", "no_result")
 
         if status is LookupStatus.NOT_FOUND:
